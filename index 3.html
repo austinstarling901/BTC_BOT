@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BTC 15">
+<title>BTC 15-minute signal</title>
+<style>
+:root{--bg:#ffd84d;--fg:#14163a;--mu:#b8c9ee;--card:#fff;--up:#4dffa6;--dn:#ff5c6c;--gold:#14163a;--sun:#ffc928;color-scheme:light}
+body{margin:0 auto;max-width:520px;background:var(--bg);color:var(--fg);font:15px/1.4 ui-rounded,-apple-system,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+p{margin:6px 0;color:var(--mu);text-align:center}
+section,#cards div,#dial,#why,#px,details{background:var(--card);border:3px solid var(--fg);border-radius:20px;box-shadow:5px 6px 0 var(--fg)}
+section{margin-top:22px;padding:16px}
+button{font:inherit;font-weight:800;color:var(--fg);background:var(--sun);border:3px solid var(--fg);border-radius:14px;padding:9px;box-shadow:3px 4px 0 var(--fg)}
+button:active{transform:translate(3px,4px);box-shadow:none}
+#al{width:100%}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+#cards div{padding:12px}#cards #cdbox{grid-column:1/-1;order:-1;text-align:center}
+#cards small{display:block;color:var(--mu);font-weight:700}#cards b{display:block;font-size:25px}#cards #cd{font-size:50px}
+#cards div:nth-child(1){background:var(--sun)}#cards div:nth-child(1) small{color:var(--fg)}
+#rng{display:flex;gap:6px;margin:10px 0}#rng button{flex:1;padding:6px 0;font-size:13px;background:#fff}#rng .on{background:var(--fg);color:#fff}
+canvas{width:100%;height:110px;display:block;margin-top:8px}#live{height:250px}
+#tick{font-size:24px}
+#dial{width:210px;height:210px;border-radius:50%;margin:26px auto 16px;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#fff 82%,transparent 83%),conic-gradient(var(--sun) var(--left,0%),#ffffff14 0)}
+h1{font-size:40px;line-height:1.1;margin:0}#time{font-size:13px;max-width:150px}
+#bar{display:flex;height:36px;border:3px solid var(--fg);border-radius:20px;overflow:hidden;font-weight:800;background:#fff;margin:14px 0}
+#bar span{display:grid;place-content:center;overflow:hidden;white-space:nowrap;color:#fff;transition:width .4s}#pu{background:var(--up)}#pd{background:var(--dn)}
+#why,#px{padding:10px;margin:12px 0}#gap{display:none}
+.row{display:flex;gap:10px}.row label{flex:1}label{font-size:13px;font-weight:700}
+input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:10px;margin-top:6px;border:3px solid var(--fg);border-radius:12px;background:#fff;color:var(--fg)}
+details{padding:12px;margin-top:22px}
+#meter{height:18px;border-radius:9px;border:3px solid var(--fg);background:var(--dn);overflow:hidden;margin:10px 0}#meter i{display:block;height:100%;width:50%;background:var(--up)}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;margin-top:6px;border-radius:8px;font-weight:700;background:linear-gradient(90deg,color-mix(in srgb,currentColor 22%,transparent) var(--w,0%),transparent 0)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+#splash{position:fixed;inset:0;display:grid;place-content:center;font-size:40px;font-weight:900;text-align:center;pointer-events:none;opacity:0;white-space:pre-line}
+
+:root{--bg:#081530;--fg:#f4f8ff;--mu:#b8c9ee;--card:#17377a;--up:#4dffa6;--dn:#ff5c6c;--gold:#ffd84d;color-scheme:dark}
+body{background:var(--bg)}
+section,#cards div,#why,#px,details{background:#0f2147;border:1px solid #a9c8ff33;border-radius:22px;box-shadow:0 6px 16px #0004}
+#cards small{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:800}
+#cards div:nth-child(1){background:#0f2147}#cards div:nth-child(1) small{color:var(--mu)}#cards b{margin:4px 0}#cards div:nth-child(1) b{color:var(--gold)}#cl{color:var(--gold)!important}
+#cards b,#tick,h1{text-shadow:0 0 14px color-mix(in srgb,currentColor 65%,transparent)}
+button,#rng button{background:#ffffff14;color:var(--fg);border:1px solid #a9c8ff88;border-radius:999px;box-shadow:none}
+#al,#rng .on{background:#3b7dd8;color:#fff;border-color:#bfe0ff;box-shadow:0 0 16px #3b7dd855}
+#live{background:#0d1420;border-radius:14px;box-shadow:0 0 18px #3b7dd855}
+#charts canvas{background:#0d1420;border-radius:12px}
+#dial{border:0;box-shadow:0 0 22px #3b7dd877;background:radial-gradient(closest-side,#0b2257 82%,transparent 83%),conic-gradient(var(--gold) var(--left,0%),#ffffff1f 0)}
+#bar,#meter{border:1px solid #a9c8ff88;background-color:#0d1420}#meter{background:var(--dn)}#bar span{color:#04122f}
+input{background:#0b1d47;color:var(--fg);border:1px solid #a9c8ff33}
+</style></head><body>
+<div id="t0"><button id="al">Turn on alerts</button><div id="cards">
+<div style="border-color:var(--gold)"><small>Kalshi target price</small><b id="ct" style="color:var(--gold)">–</b><small id="ctn">Waiting</small></div>
+<div id="cdbox"><small>Distance from target</small><b id="cd">–</b><small id="cdn">Waiting</small></div>
+<div style="border-color:var(--dn)"><small>Time remaining</small><b id="cl" style="color:var(--dn)">–</b><small id="cln"></small></div>
+</div><section id="hero"><div style="display:flex;justify-content:space-between"><b>Live candles</b><b id="tick">–</b></div><div id="rng"><button data-s="1">1 sec</button><button data-s="60" class=on>1 min</button><button data-s="300">5 min</button><button data-s="900">15 min</button><button data-s="3600">1 hr</button></div><p>Averages: <span style="color:#ffd84d">9 candles</span>, <span style="color:#c9a0ff">21 candles</span></p><canvas id="live" width="640" height="360" style="height:200px"></canvas></section>
+<div id="dial"><div><h1 id="call">Wait</h1><div id="time">Loading prices…</div></div></div>
+<div id="bar" aria-label="Model chance of Up and Down"><span id="pu" style="width:0"></span><span id="pd" style="width:0"></span></div>
+<h2 id="gap" style="text-align:center;margin:8px 0"></h2><p id="why"></p><p id="px"></p>
+<section class="fields"><label>Kalshi target price<input id="tg" inputmode="decimal"></label>
+<div class="row"><label class="up">Up ask (¢)<input id="ya" inputmode="decimal"></label><label class="dn">Down ask (¢)<input id="na" inputmode="decimal"></label></div></section>
+</div><details><summary>Kalshi setup</summary><label>Kalshi link (your Worker address, set once)<input id="wk" type="url" placeholder="https://…workers.dev"></label><p id="ks">Not connected. Type the numbers below.</p></details><div id="t1"><section><b>Buying vs selling pressure</b><div id="meter"><i id="mt"></i></div><p id="pr">Waiting for trades…</p></section>
+<div class="two"><section><b>Big trades $100k+</b><div id="whales"><p>None seen yet.</p></div></section>
+<section><b>Waiting orders</b><div id="book"><p>Waiting for the order book…</p></div></section></div>
+</div><div id="t2"><div id="charts"></div>
+</div><div id="t3"><section><b>Report card</b><div id="rc"><p>Fills in as calls finish.</p></div></section><section><b>Scorecard</b><p id="score">No finished calls yet.</p></section>
+</div><div id="splash"></div>
+<script>
+const $=i=>document.getElementById(i),TF=[1,5,15];
+$('charts').innerHTML=TF.map(t=>`<section><b>${t}-min</b> <span id="s${t}"></span><canvas id="c${t}" width="640" height="220"></canvas></section>`).join('');
+let log=[];try{log=JSON.parse(localStorage.getItem('log'))||[]}catch(e){}
+let data=[],got=0,win=Math.floor(Date.now()/900000)*900,typedAt={ya:0,na:0},busy=false;
+for(const i of ['tg','ya','na'])$(i).oninput=()=>{typedAt[i]=Date.now();draw()};
+const save=()=>{try{localStorage.setItem('log',JSON.stringify(log.slice(-500)))}catch(e){}};
+async function load(){
+ if(busy)return;busy=true;
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store',signal:c.signal});
+ if(r.ok){data=(await r.json()).sort((a,b)=>a[0]-b[0]);got=Date.now()}}catch(e){}
+ clearTimeout(t);busy=false;draw();
+}
+const API='https://api.exchange.coinbase.com/products/BTC-USD/';
+const get=async u=>{const r=await fetch(API+u,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
+const usd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1000)+'k';
+const line=(cls,text,val,max)=>`<div class="line ${cls}" style="--w:${val/max*100}%"><span>${text}</span><b>${usd(val)}</b></div>`;
+let seeded=false,seen=new Map(),flowBusy=false,bookBusy=false;
+async function flow(){
+ if(flowBusy)return;flowBusy=true;
+ try{const t=await get('trades?limit=1000'),now=Date.now();
+ // Coinbase reports the resting order's side, so 'sell' means a buyer hit it
+ for(const x of t)seen.set(x.trade_id,{at:Date.parse(x.time),time:x.time,buy:x.side==='sell',v:x.price*x.size});
+ for(const x of [...t].reverse()){const at=Date.parse(x.time);if(!seeded)addSec(+x.price,at)}seeded=true;
+ for(const [k,x] of seen)if(now-x.at>300000)seen.delete(k);
+ const last=[...seen.values()].filter(x=>now-x.at<60000),sum=b=>last.filter(x=>x.buy===b).reduce((n,x)=>n+x.v,0),B=sum(true),S=sum(false),pc=B+S?B/(B+S)*100:50;
+ $('mt').style.width=pc+'%';$('pr').textContent=`Latest trades, up to 60s: ${usd(B)} bought (${Math.round(pc)}%), ${usd(S)} sold`;
+ const big=new Map();for(const x of seen.values()){const k=x.time+x.buy,g=big.get(k)||{...x,v:0};g.v+=x.v;big.set(k,g)}
+ const w=[...big.values()].filter(x=>x.v>=1e5).sort((a,b)=>b.at-a.at).slice(0,3),m=Math.max(...w.map(x=>x.v));
+ $('whales').innerHTML=w.map(x=>line(x.buy?'up':'dn',(x.buy?'Buy ':'Sell ')+Math.round((now-x.at)/1000)+'s ago',x.v,m)).join('')||'<p>None seen yet.</p>';
+ }catch(e){$('pr').textContent='Trade feed unavailable.';$('mt').style.width='50%';$('whales').innerHTML='<p>Feed unavailable.</p>'}
+ flowBusy=false;
+}
+async function book(){
+ if(bookBusy)return;bookBusy=true;
+ try{const d=await get('book?level=2'),mid=(+d.bids[0][0]+ +d.asks[0][0])/2;
+ const top=a=>a.filter(x=>Math.abs(x[0]/mid-1)<.005).map(x=>({p:+x[0],v:x[0]*x[1]})).sort((a,b)=>b.v-a.v).slice(0,2).sort((a,b)=>b.p-a.p);
+ const A=top(d.asks),B=top(d.bids),m=Math.max(...[...A,...B].map(x=>x.v));
+ $('book').innerHTML=A.map(x=>line('dn','Sell at $'+x.p.toFixed(0),x.v,m)).join('')+`<p>Price $${mid.toFixed(0)}</p>`+B.map(x=>line('up','Buy at $'+x.p.toFixed(0),x.v,m)).join('');
+ }catch(e){$('book').innerHTML='<p>Order book unavailable.</p>'}
+ bookBusy=false;
+}
+try{$('wk').value=localStorage.getItem('wk')||''}catch(e){}
+$('wk').onchange=()=>{try{localStorage.setItem('wk',$('wk').value.trim())}catch(e){};kalshi()};
+let kBusy=false,auto=false;
+async function kalshi(){
+ const u=$('wk').value.trim();if(!u.startsWith('https://')||kBusy)return;kBusy=true;
+ const start=Math.floor(Date.now()/900000)*900;
+ try{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;
+  const m=(await r.json()).markets.find(x=>Date.parse(x.close_time)===(start+900)*1000);
+  if(!m||!(m.floor_strike>0))throw 0;
+  if(Math.floor(Date.now()/900000)*900===start){win=start;auto=true;
+   $('tg').value=m.floor_strike;
+   for(const [id,v] of [['ya',m.yes_ask_dollars],['na',m.no_ask_dollars]]){$(id).value=+(v*100).toFixed(1);typedAt[id]=Date.now()}
+   $('ks').textContent='Target and asks filled from Kalshi.'}
+ }catch(e){if(auto){$('ya').value=$('na').value='';auto=false}$('ks').textContent='Kalshi didn’t answer. Check the link or type the numbers.'}
+ kBusy=false;draw();
+}
+let ticks=[],tBusy=false,tgNow=0;
+async function tick(){
+ if(tBusy||Date.now()-lastWs<3000)return;tBusy=true;
+ try{const t=await get('ticker'),now=Date.now();ticks.push({t:now,p:+t.price});addSec(+t.price)}catch(e){}
+ ticks=ticks.filter(x=>Date.now()-x.t<180000);tBusy=false;live();
+}
+let SPAN=60,hist=[],hTF=0;
+const secs=new Map();
+function addSec(p,ms=Date.now()){const t=Math.floor(ms/1000),c=secs.get(t);if(c){c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p}else secs.set(t,{t,o:p,h:p,l:p,c:p});if(secs.size>900)secs.delete(secs.keys().next().value)}
+function secCandles(){const end=Math.floor(Date.now()/1000),out=[];let prev;for(let t=end-240;t<=end;t++){const x=secs.get(t);let c=x?{...x}:prev&&{t,o:prev.c,h:prev.c,l:prev.c,c:prev.c};if(!c)continue;if(prev){c.o=prev.c;c.h=Math.max(c.h,c.o);c.l=Math.min(c.l,c.o)}prev=c;if(t>end-90)out.push(c)}return out}
+async function history(){const tf=SPAN;if(tf<60)return;try{const r=await get('candles?granularity='+tf);if(tf!==SPAN)return;hist=r.sort((a,b)=>a[0]-b[0]);hTF=tf;live()}catch(e){}}
+for(const b of document.querySelectorAll?.('#rng button')||[])b.onclick=()=>{SPAN=+b.dataset.s;for(const x of b.parentNode.children)x.classList.toggle('on',x===b);history();live()};
+function live(){
+ const g=$('live').getContext('2d'),now=Date.now(),last=ticks.at(-1);g.clearRect(0,0,640,360);
+ if(!last||now-last.t>10000){$('tick').textContent='No live price';$('tick').className='';return}
+ const S=SPAN===1,n=S?90:60,p=last.p;let all;
+ if(S)all=secCandles();else{
+  all=(hTF===SPAN?hist:[]).map(([t,l,h,o,c])=>({t,l,h,o,c}));
+  const t=Math.floor(last.t/1000/SPAN)*SPAN,x=all.at(-1);
+  if(x&&x.t===t){x.h=Math.max(x.h,p);x.l=Math.min(x.l,p);x.c=p}else if(x&&x.t<t)all.push({t,o:p,h:p,l:p,c:p})}
+ const k=all.slice(-n);if(!k.length){g.fillStyle='#8a9';g.font='24px sans-serif';g.fillText('Loading candles…',220,180);return}
+ const T=tgNow,pad=S?3:0;let hi=Math.max(...k.map(c=>c.h))+pad,lo=Math.min(...k.map(c=>c.l))-pad;
+ if(T&&SPAN<=60&&!S){hi=Math.max(hi,T);lo=Math.min(lo,T)}
+ const Y=v=>12+(hi-v)/(hi-lo||1)*300,w=560/n,X=i=>(i+n-k.length)*w+w/2;
+ g.fillStyle='#ffffff14';for(let y=12;y<=312;y+=60)g.fillRect(0,y,640,2);
+ g.fillStyle='#b8c9ee';g.font='18px sans-serif';for(let i=0;i<=5;i++)g.fillText(Math.round(hi-(hi-lo)*i/5),568,18+i*60);
+ const dash=(v,c)=>{g.fillStyle=c;for(let q=0;q<560;q+=14)g.fillRect(q,Y(v),7,3)};
+ if(T>=lo&&T<=hi){dash(T,'#ffd84d');g.font='bold 20px sans-serif';g.fillText('Target',6,Y(T)-7)}
+ dash(p,p>=(T||p)?'#4dffa6':'#ff5c6c');
+ k.forEach((c,i)=>{const col=c.c>=c.o?'#4dffa6':'#ff5c6c';g.fillStyle=col;g.shadowColor=col;g.shadowBlur=6;g.fillRect(X(i)-1,Y(c.h),2,Math.max(2,Y(c.l)-Y(c.h)));g.fillRect(X(i)-w*.35,Y(Math.max(c.o,c.c)),w*.7,Math.max(2,Math.abs(Y(c.o)-Y(c.c))))});g.shadowBlur=0;
+ if(!S)for(const [len,col] of [[9,'#ffd84d'],[21,'#c9a0ff']]){let e=all[0].c;const line=all.map(c=>e+=(c.c-e)*2/(len+1)).slice(-n);g.beginPath();line.forEach((v,i)=>g.lineTo(X(i),Y(v)));g.strokeStyle=col;g.lineWidth=2;g.stroke()}
+ g.fillStyle='#b8c9ee';g.font='20px sans-serif';
+ for(const i of [0,n/3,n*2/3])if(k[i])g.fillText(new Date(k[i].t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:S?'2-digit':undefined}),X(i),350);
+ $('tick').textContent='$'+p.toFixed(2);$('tick').className=!T||p>=T?'up':'dn';
+}
+let ac=null,alerted='';
+function burst(text,up){const e=$('splash');e.textContent=text;e.style.color=up?'#4dffa6':'#ff5c6c';e.style.background=`radial-gradient(circle,${up?'#06183fee':'#06183fee'},transparent 70%)`;
+ e.animate?.([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)',offset:.2},{opacity:0,transform:'scale(1.2)'}],1600)}
+function beep(f){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35)}
+$('al').onclick=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();beep(660);awake();$('al').textContent='Alerts on (keep the app open)'};
+const awake=()=>navigator.wakeLock?.request('screen').catch(()=>{});
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&ac)awake()});
+let lastWs=0,orders=new Map();
+function stream(){
+ const ws=new WebSocket('wss://ws-feed.exchange.coinbase.com');
+ ws.onopen=()=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','matches','heartbeat']}));
+ ws.onmessage=e=>{const m=JSON.parse(e.data),now=Date.now();
+  if(m.type==='ticker'){lastWs=now;if(!ticks.length||now-ticks.at(-1).t>200){ticks.push({t:now,p:+m.price});ticks=ticks.filter(x=>now-x.t<180000);live()}}
+  if(m.type==='match'){addSec(+m.price);const buy=m.side==='sell',v=m.price*m.size;seen.set(m.trade_id,{at:Date.parse(m.time),time:m.time,buy,v});
+   const o=orders.get(m.taker_order_id)||{v:0,at:now};o.v+=v;orders.set(m.taker_order_id,o);
+   if(o.v>=5e5&&!o.done){o.done=true;burst(`Whale ${buy?'buy':'sell'}\n${usd(o.v)}`,buy)}
+   if(orders.size>500)for(const [k,x] of orders)if(now-x.at>10000)orders.delete(k)}};
+ ws.onclose=()=>setTimeout(stream,3000);
+}
+function cards(price,target,typed){
+ const d=price-target,has=target>0&&price>0,money=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('ct').textContent=has?money(target):'–';$('ctn').textContent=!has?'Waiting':typed?'From your target box':'Estimate, not Kalshi’s';
+ $('cd').textContent=has?(d>=0?'+':'−')+money(Math.abs(d)):'–';$('cd').className=has?(d>=0?'up':'dn'):'';
+ $('cdn').textContent=!has?'Waiting':(d>=0?'Above ':'Below ')+(typed?'Kalshi target':'estimated target');
+ const n=Date.now(),end=(Math.floor(n/900000)+1)*900000,sec=Math.floor((end-n)/1000);
+ $('cl').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ $('cln').textContent='Closes '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+}
+function group(m){const o=new Map();for(const [t,l,h,op,cl] of data){const k=Math.floor(t/(m*60)),x=o.get(k);if(x){x.l=Math.min(x.l,l);x.h=Math.max(x.h,h);x.c=cl}else o.set(k,{l,h,o:op,c:cl})}return[...o.values()]}
+function ema(a,n){let e=a[0];for(const v of a)e+=(v-e)*2/(n+1);return e}
+function cdf(z){const t=1/(1+.2316419*Math.abs(z)),d=.39894228*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+const avg=c=>(c[1]+c[2]+c[3]+c[4])/4;
+const fee=p=>7*p*(1-p); // estimated taker fee in cents
+function draw(){
+ if(!data.length||Date.now()-got>30000||Date.now()/1000-data.at(-1)[0]>150){$('dial').style.setProperty('--left','0%');$('pu').style.width=$('pd').style.width='0';$('pu').textContent=$('pd').textContent=$('px').textContent='';$('time').textContent='Waiting for prices';$('gap').textContent='';cards();$('call').textContent='Wait';$('call').className='';$('why').textContent='No fresh price data. Don’t trade on this screen.';return}
+ const now=Date.now()/1000,start=Math.floor(now/900)*900,left=(start+900-now)/60;
+ if(start!==win){win=start;$('tg').value=$('ya').value=$('na').value=''}
+ const price=data.at(-1)[4];
+ for(const x of log)if(x.won===undefined&&now>x.t+960){const c=data.find(c=>c[0]===x.t+840);if(c)x.won=(avg(c)>=x.target)===(x.side==='Up');else if(now>x.t+18000)x.won=null}
+ const before=data.find(c=>c[0]===start-60),typed=parseFloat($('tg').value),target=typed||(before&&avg(before));
+ let votes=0;
+ for(const t of TF){const all=group(t),up=ema(all.map(k=>k.c),5)>ema(all.map(k=>k.c),13),a=all.slice(-30);votes+=up?1:-1;
+  $('s'+t).textContent=up?'▲ up':'▼ down';$('s'+t).className=up?'up':'dn';
+  const g=$('c'+t).getContext('2d'),css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n),lo=Math.min(...a.map(k=>k.l)),hi=Math.max(...a.map(k=>k.h)),y=v=>210-(v-lo)/(hi-lo||1)*200,w=640/a.length;
+  g.clearRect(0,0,640,220);
+  a.forEach((k,i)=>{g.fillStyle=col(k.c>=k.o?'--up':'--dn');g.fillRect(i*w+w/2-1,y(k.h),2,y(k.l)-y(k.h));g.fillRect(i*w+3,y(Math.max(k.o,k.c)),w-6,Math.max(2,Math.abs(y(k.o)-y(k.c))))});
+  if(target>lo&&target<hi){g.fillStyle=col('--gold');for(let x=0;x<640;x+=16)g.fillRect(x,y(target),9,3)}}
+ $('dial').style.setProperty('--left',left/15*100+'%');
+ tgNow=target;cards(price,target,typed);
+ const d=price-target;$('gap').textContent=target?`$${Math.abs(d).toFixed(2)} ${d>=0?'above':'below'} target${typed?'':' (estimate)'}`:'';$('gap').className=d>=0?'up':'dn';
+ $('time').textContent=`${Math.floor(left)}m ${Math.floor(left%1*60)}s left in this window`;
+ if(!target){$('why').textContent='Enter the target price.';return}
+ const r=data.slice(-61).map((c,i,a)=>i?Math.log(c[4]/a[i-1][4]):0).slice(1),sd=Math.sqrt(r.reduce((s,v)=>s+v*v,0)/r.length)||1e-4;
+ const p=Math.min(.99,Math.max(.01,cdf(Math.log(price/target)/(sd*Math.sqrt(Math.max(left-.6,.15))))));
+ $('px').textContent=`Charts: ${(votes+3)/2} of 3 up. Flip chance: ${Math.round((price>=target?1-p:p)*100)}%.`;
+ let best=null;
+ for(const [side,id,q] of [['Up','ya',p],['Down','na',1-p]]){const a=parseFloat($(id).value);if(a>0&&a<100&&Date.now()-typedAt[id]<60000){const e=q*100-a-fee(a/100);if(!best||e>best.e)best={side,e,q,a}}}
+ const ok=typed&&best&&best.e>=5&&left>1&&left<13&&(best.side==='Up'?votes>0:votes<0);
+ $('call').textContent=ok?'Buy '+best.side:'Skip';$('call').className=ok?(best.side==='Up'?'up':'dn'):'';
+ $('pu').style.width=p*100+'%';$('pd').style.width=100-p*100+'%';$('pu').textContent=p>.18?'Up '+Math.round(p*100)+'%':'';$('pd').textContent=p<.82?'Down '+Math.round(100-p*100)+'%':'';
+ $('why').textContent=``+(!typed||!best?'Enter the target and fresh ask prices (they expire after 60 seconds).':ok?`About ${best.e.toFixed(0)}¢ edge after fees, if the model is right. Estimate for this call: ${Math.round(best.q*100)}% correct, ${100-Math.round(best.q*100)}% incorrect.`:'Not enough edge, chart support or time.');
+ if(ok&&!log.some(x=>x.t===start)){log.push({t:start,side:best.side,target,q:best.q,cost:best.a+fee(best.a/100)});save()}
+ if(ok&&alerted!==start+best.side){alerted=start+best.side;burst('Buy '+best.side,best.side==='Up');beep(best.side==='Up'?880:440)}
+ const rated=log.filter(x=>typeof x.won==='boolean'&&x.q);
+ if(rated.length)$('rc').innerHTML=[[0,.6,'Under 60%'],[.6,.7,'60–70%'],[.7,.8,'70–80%'],[.8,.9,'80–90%'],[.9,1.01,'90% and up']].map(([a,b,n])=>{const g=rated.filter(x=>x.q>=a&&x.q<b);if(!g.length)return'';return`<p>Said ${n}: won ${Math.round(g.filter(x=>x.won).length/g.length*100)}% of ${g.length}</p>`}).join('');
+ const done=log.filter(x=>typeof x.won==='boolean');
+ if(done.length){let streak=0;for(let i=done.length-1;i>=0&&done[i].won===done.at(-1).won;i--)streak++;
+  const w=done.filter(x=>x.won).length,net=done.reduce((s,x)=>s+(x.won?100:0)-x.cost,0);save();
+  $('score').textContent=`Current streak: ${streak} ${done.at(-1).won?'won':'lost'}. ${w} of ${done.length} calls right: ${Math.round(w/done.length*100)}% correct, ${100-Math.round(w/done.length*100)}% incorrect. Paper result at 1 contract each: ${(net/100).toFixed(2)} dollars.`}
+}
+stream();tick();setInterval(tick,1000);setInterval(live,500);history();setInterval(history,10000);load();flow();book();kalshi();setInterval(kalshi,5000);setInterval(load,5000);setInterval(flow,5000);setInterval(book,10000);setInterval(draw,1000);
+</script></body></html>
